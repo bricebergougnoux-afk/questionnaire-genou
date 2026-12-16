@@ -34,6 +34,9 @@
   .liste-q b{display:block;font-size:18px}
   .liste-q span.s{display:block;color:var(--gris);font-size:15px}
   .liste-q button.rappel{background:#f3f7fa}
+  .liste-q a.fiche{text-decoration:none;color:inherit;background:#f3f7fa;border:2px solid var(--ligne);border-radius:14px;padding:16px;display:flex;gap:14px;align-items:center}
+  .liste-q a.fiche:hover,.liste-q a.fiche:focus-visible{border-color:var(--turq)}
+  .liste-q a.fiche .num{background:#fff;border:2px solid var(--ligne);font-size:20px}
   .liste-q button.rappel .num{background:var(--turq);font-family:Georgia,serif;font-style:italic}
   .consignes h3{font-size:18px;color:var(--bleu);margin:18px 0 4px} .consignes h3.parc{color:var(--bleu-f);font-size:19px}
   .consignes ul{padding-left:20px;margin:8px 0} .consignes li{margin-bottom:6px}
@@ -177,6 +180,11 @@ const URGENCE = {
 function rappelItem(){
   return `<button type="button" id="btRappel" class="rappel"><div class="num">i</div><div><b>Rappel : suites de l’intervention</b><span class="s">Consignes après ${PK==="embol"?"l’embolisation":PK==="rf"?"le test et la radiofréquence":"le geste"}</span></div></button>`;
 }
+const FICHES = { rf:["fiches/fiche-radiofrequence.pdf","la radiofréquence"], embol:["fiches/fiche-embolisation.pdf","l’embolisation"] };
+function ficheItems(){
+  const ks = PK ? [PK] : ["rf","embol"];
+  return ks.map(k=>`<a class="fiche" href="${FICHES[k][0]}" target="_blank" rel="noopener"><div class="num">📄</div><div><b>Fiche d’information${PK?"":" : "+PARCOURS[k].nom.toLowerCase()}</b><span class="s">La fiche remise en consultation sur ${FICHES[k][1]}, à consulter ou enregistrer sur votre téléphone</span></div></a>`).join("");
+}
 function rappel(){
   nav.hidden=true;
   const ks = PK ? [PK] : ["rf","embol"];
@@ -283,7 +291,7 @@ function accueil(){
   app.innerHTML=`<div class="carte">
     <h2>Bienvenue</h2>${PK?`<div class="section" style="margin-top:4px">${PARCOURS[PK].nom}</div>`:""}
     <p class="aide">Choisissez le questionnaire que votre médecin vous a demandé de remplir. Une question s'affiche à la fois ; vous pouvez revenir en arrière à tout moment. Comptez environ 5 minutes.</p>
-    <div class="liste-q">${items}${rappelItem()}</div>
+    <div class="liste-q">${items}${rappelItem()}${ficheItems()}</div>
     <details><summary>Vos données personnelles</summary>
       <p><!-- BROUILLON À FAIRE VALIDER PAR LE DPO DU CH -->Vos réponses restent sur votre appareil jusqu'à ce que vous les envoyiez : cette page ne les transmet à aucun serveur. Elles sont adressées par votre propre messagerie au service de ${esc(CONFIG.service)}, qui les utilise pour votre suivi médical et les intègre à votre dossier. Vous pouvez exercer vos droits d'accès, de rectification et d'opposition auprès du délégué à la protection des données du CH de la Côte Basque.</p>
       <p>Questionnaire basé sur l'EVA et sur le score WOMAC (© N. Bellamy).</p>
