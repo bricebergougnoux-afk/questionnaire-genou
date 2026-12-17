@@ -502,8 +502,10 @@ function ligne(){
 
 function mailto(){
   const f=FORMS[FK], sc=scores(), L=ligne();
-  const sujet=`Évaluation douleur genou – ${f.titre} – ${(R.nom||"").toUpperCase()} ${R.prenom||""}`;
+  const PARC={rf:"RF",embol:"EMBOL"}, MOM={initial:"INITIAL",bloc:"TEST",m1:"M1",m3:"M3",m6:"M6"};
+  const sujet=`[GENOU ${PARC[PK]||(FK==="bloc"?"RF":"?")} ${MOM[FK]}] ${(R.nom||"").toUpperCase()} ${R.prenom||""} – ${f.titre}`;
   let corps=`Bonjour,\n\nVoici mes réponses au questionnaire « ${f.titre} ».\n\n`+
+    (PK?`Prise en charge : ${PARCOURS[PK].nom}\n`:"")+
     `Patient : ${(R.nom||"").toUpperCase()} ${R.prenom||""}, né(e) le ${frDate(R.ddn)}\nGenou : ${R.cote||"?"} · Prothèse : ${R.prothese||"?"}\n`;
   if(R.duree) corps+=`Durée de la douleur : ${R.duree}\n`;
   if(R.date_geste) corps+=`${f.geste} : ${frDate(R.date_geste)}\n`;
