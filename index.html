@@ -219,15 +219,17 @@ const listeForms = () => PK ? PARCOURS[PK].forms : ["initial","bloc","m1","m3","
 const SUITES_COMMUNES = `<ul><li><b>48 heures :</b> repos.</li><li><b>15 jours :</b> pas d’effort intense ; activités douces, dans l’axe et sans choc (piscine par exemple), et reprise de la kinésithérapie et du renforcement musculaire.</li><li><b>1 mois :</b> reprise de toutes les activités après la téléconsultation.</li></ul>`;
 const CONSIGNES = {
   rf: `<h3>Après le test anesthésique</h3><p>Aucune restriction : gardez une vie normale, pour évaluer au mieux l’effet du test sur vos douleurs au quotidien.</p><h3>Après la radiofréquence</h3><p>Vous repartez directement après le geste.</p>${SUITES_COMMUNES}<p>Un réveil des douleurs est possible dans les 10 jours (irritation des nerfs par la chaleur) : c’est pour cela qu’un corticoïde est injecté en fin de geste. Le soulagement apparaît progressivement, en 2 à 6 semaines.</p>`,
-  embol: `<h3>Après l’embolisation</h3>${SUITES_COMMUNES}`
+  embol: `<h3>Après l’embolisation</h3>${SUITES_COMMUNES}`,
+  morton: `<h3>Après la radiofréquence du névrome</h3><ul><li><b>48 heures :</b> repos, pied surélevé.</li><li><b>15 jours :</b> pas d’effort intense ; marche progressive avec des chaussures larges et souples, activités douces et sans choc (piscine par exemple).</li><li><b>1 mois :</b> reprise de toutes les activités après la téléconsultation.</li></ul>`
 };
 const URGENCE = {
   rf: "fièvre, saignement ou gonflement au point de ponction, douleur intense inhabituelle, rougeur ou plaie du genou",
-  embol: "fièvre, saignement ou gonflement au point de ponction, douleur intense inhabituelle, jambe froide, pâle ou engourdie, rougeur ou plaie du genou"
+  embol: "fièvre, saignement ou gonflement au point de ponction, douleur intense inhabituelle, jambe froide, pâle ou engourdie, rougeur ou plaie du genou",
+  morton: "fièvre, saignement, rougeur ou gonflement important du pied, douleur intense inhabituelle"
 };
 function rappelItem(){
   if(PK&&!CONSIGNES[PK]) return "";
-  return `<button type="button" id="btRappel" class="rappel"><div class="num">i</div><div><b>Rappel : suites de l’intervention</b><span class="s">Consignes après ${PK==="embol"?"l’embolisation":PK==="rf"?"le test et la radiofréquence":"le geste"}</span></div></button>`;
+  return `<button type="button" id="btRappel" class="rappel"><div class="num">i</div><div><b>Rappel : suites de l’intervention</b><span class="s">Consignes après ${PK==="embol"?"l’embolisation":PK==="rf"?"le test et la radiofréquence":PK==="morton"?"la radiofréquence du névrome":"le geste"}</span></div></button>`;
 }
 const FICHES = { rf:["fiches/fiche-radiofrequence.pdf","la radiofréquence"], embol:["fiches/fiche-embolisation.pdf","l’embolisation"],
   morton:["fiches/fiche-morton.pdf","la radiofréquence du névrome de Morton"], rhizo:["fiches/fiche-rhizolyse-articulaires.pdf","la rhizolyse des articulaires postérieures"] };
