@@ -165,10 +165,13 @@ const QDV = ["Capacité à se déplacer","Sommeil","Appétit","Vie sociale","Anx
 
 // Parcours : lien ?parcours=rf (5 questionnaires) ou ?parcours=embol (sans le test anesthésique)
 const PARCOURS = { rf:{nom:"Radiofréquence des nerfs géniculés",forms:["initial","bloc","m1","m3","m6"]},
-                   embol:{nom:"Embolisation des artères géniculées",forms:["initial","m1","m3","m6"]} };
+                   embol:{nom:"Embolisation des artères géniculées",forms:["initial","m1","m3","m6"]},
+                   morton:{nom:"Radiofréquence du névrome de Morton",forms:["pre","post"],zone:"au pied",cote:"Quel pied est traité ?"},
+                   rhizo:{nom:"Rhizolyse des articulaires postérieures",forms:["pre","post"],zone:"dans le bas du dos",cote:"De quel côté avez-vous mal ?",cotes:["Droit","Gauche","Des deux côtés"]} };
+const ZONE = () => (PK&&PARCOURS[PK].zone)||"au genou";
 let PK = new URLSearchParams(location.search).get("parcours");
 if(!PARCOURS[PK]) PK = null;
-const listeForms = () => PK ? PARCOURS[PK].forms : Object.keys(FORMS);
+const listeForms = () => PK ? PARCOURS[PK].forms : ["initial","bloc","m1","m3","m6"];
 // Consignes après le geste (identiques aux fiches patient)
 const SUITES_COMMUNES = `<ul><li><b>48 heures :</b> repos.</li><li><b>15 jours :</b> pas d’effort intense ; activités douces, dans l’axe et sans choc (piscine par exemple), et reprise de la kinésithérapie et du renforcement musculaire.</li><li><b>1 mois :</b> reprise de toutes les activités après la téléconsultation.</li></ul>`;
 const CONSIGNES = {
@@ -180,9 +183,11 @@ const URGENCE = {
   embol: "fièvre, saignement ou gonflement au point de ponction, douleur intense inhabituelle, jambe froide, pâle ou engourdie, rougeur ou plaie du genou"
 };
 function rappelItem(){
+  if(PK&&!CONSIGNES[PK]) return "";
   return `<button type="button" id="btRappel" class="rappel"><div class="num">i</div><div><b>Rappel : suites de l’intervention</b><span class="s">Consignes après ${PK==="embol"?"l’embolisation":PK==="rf"?"le test et la radiofréquence":"le geste"}</span></div></button>`;
 }
-const FICHES = { rf:["fiches/fiche-radiofrequence.pdf","la radiofréquence"], embol:["fiches/fiche-embolisation.pdf","l’embolisation"] };
+const FICHES = { rf:["fiches/fiche-radiofrequence.pdf","la radiofréquence"], embol:["fiches/fiche-embolisation.pdf","l’embolisation"],
+  morton:["fiches/fiche-morton.pdf","la radiofréquence du névrome de Morton"], rhizo:["fiches/fiche-rhizolyse-articulaires.pdf","la rhizolyse des articulaires postérieures"] };
 function ficheItems(){
   const ks = PK ? [PK] : ["rf","embol"];
   return ks.map(k=>`<a class="fiche" href="${FICHES[k][0]}" target="_blank" rel="noopener"><div class="num">📄</div><div><b>Fiche d’information${PK?"":" : "+PARCOURS[k].nom.toLowerCase()}</b><span class="s">La fiche remise en consultation sur ${FICHES[k][1]}, à consulter ou enregistrer sur votre téléphone</span></div></a>`).join("");
@@ -227,7 +232,16 @@ const FORMS = {
     intro:"À remplir 6 mois après l'intervention.",
     geste:"Date de l'intervention", duree:false,
     eva:[{id:"EVA",q:"Quelle est l'intensité de votre douleur au genou <em>en ce moment</em>, 6 mois après l'intervention ?"}],
-    womac:true, fin:"qdv"}
+    womac:true, fin:"qdv"},
+  pre:{n:1,titre:"Avant le traitement",sous:"À remplir avant l'intervention",
+    intro:"Ce questionnaire décrit votre douleur <b>avant</b> le traitement. Il nous sert de point de départ pour mesurer son effet.",
+    geste:null, duree:true, eva:[{id:"EVA",q:"Quelle est l'intensité de votre douleur <em>en ce moment</em> ?"}],
+    womac:false, fin:"commentaire", simple:true},
+  post:{n:2,titre:"Après le traitement",sous:"1 mois après l'intervention",
+    intro:"À remplir 1 mois après l'intervention, quelques jours avant votre téléconsultation.",
+    geste:"Date de l'intervention", duree:false,
+    eva:[{id:"EVA",q:"Quelle est l'intensité de votre douleur <em>en ce moment</em>, 1 mois après l'intervention ?"}],
+    womac:false, fin:"qdv", simple:true}
 };
 
 /* =====================================================================
@@ -237,12 +251,17 @@ function etapes(fk){
   const f=FORMS[fk], s=[];
   s.push({t:"intro"});
   s.push({t:"identite"});
-  s.push({t:"choix",id:"cote",sec:"Votre genou",q:"Quel genou est traité ?",opts:["Droit","Gauche"]});
-  s.push({t:"choix",id:"prothese",sec:"Votre genou",q:"Avez-vous une prothèse dans ce genou ?",opts:["Oui","Non"]});
-  if(f.duree) s.push({t:"choix",id:"duree",sec:"Votre genou",q:"Depuis combien de temps avez-vous mal à ce genou ?",
+  if(f.simple){
+    const P=PARCOURS[PK]||{};
+    s.push({t:"choix",id:"cote",sec:"Votre douleur",q:P.cote||"De quel côté avez-vous mal ?",opts:P.cotes||["Droit","Gauche"]});
+  } else {
+    s.push({t:"choix",id:"cote",sec:"Votre genou",q:"Quel genou est traité ?",opts:["Droit","Gauche"]});
+    s.push({t:"choix",id:"prothese",sec:"Votre genou",q:"Avez-vous une prothèse dans ce genou ?",opts:["Oui","Non"]});
+  }
+  if(f.duree) s.push({t:"choix",id:"duree",sec:f.simple?"Votre douleur":"Votre genou",q:f.simple?"Depuis combien de temps avez-vous cette douleur ?":"Depuis combien de temps avez-vous mal à ce genou ?",
                       opts:["Moins de 3 mois","3 à 6 mois","6 mois à 1 an","1 à 2 ans","Plus de 2 ans"]});
-  if(f.geste) s.push({t:"date",id:"date_geste",sec:"Votre genou",q:f.geste+" :",opt:true,aide:"Si vous ne vous en souvenez plus, laissez vide."});
-  f.eva.forEach(e=>s.push({t:"eva",id:e.id,sec:"Intensité de la douleur",q:e.q,opt:fk==="bloc"&&e.id!=="EVA_H0"}));
+  if(f.geste) s.push({t:"date",id:"date_geste",sec:f.simple?"Votre douleur":"Votre genou",q:f.geste+" :",opt:true,aide:"Si vous ne vous en souvenez plus, laissez vide."});
+  f.eva.forEach(e=>s.push({t:"eva",id:e.id,sec:"Intensité de la douleur",q:f.simple?e.q.replace("douleur <em>","douleur "+ZONE()+" <em>"):e.q,opt:fk==="bloc"&&e.id!=="EVA_H0"}));
   if(f.womac){
     WOMAC.forEach((w,i)=>{
       let q,sec,opts;
@@ -271,7 +290,7 @@ function etapes(fk){
    ÉTAT (enregistré sur l'appareil du patient uniquement)
    ===================================================================== */
 let FK=null, S=[], i=0, R={};
-const cle=fk=>"evalgenou_"+fk;
+const cle=fk=>"evalgenou_"+((fk==="pre"||fk==="post")&&PK?PK+"_":"")+fk;
 function sauver(){ try{localStorage.setItem(cle(FK),JSON.stringify({R,i}))}catch(e){} }
 function charger(fk){ try{return JSON.parse(localStorage.getItem(cle(fk))||"null")}catch(e){return null} }
 function effacer(fk){ try{localStorage.removeItem(cle(fk))}catch(e){} }
@@ -301,7 +320,7 @@ function accueil(){
     </details>
   </div>`;
   app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>ouvrir(b.dataset.f));
-  document.getElementById("btRappel").onclick=rappel;
+  const br=document.getElementById("btRappel"); if(br) br.onclick=rappel;
   window.scrollTo(0,0);
 }
 
@@ -502,11 +521,11 @@ function ligne(){
 
 function mailto(){
   const f=FORMS[FK], sc=scores(), L=ligne();
-  const PARC={rf:"RF",embol:"EMBOL"}, MOM={initial:"INITIAL",bloc:"TEST",m1:"M1",m3:"M3",m6:"M6"};
-  const sujet=`[GENOU ${PARC[PK]||(FK==="bloc"?"RF":"?")} ${MOM[FK]}] ${(R.nom||"").toUpperCase()} ${R.prenom||""} – ${f.titre}`;
+  const PARC={rf:"GENOU RF",embol:"GENOU EMBOL",morton:"MORTON",rhizo:"RHIZOLYSE"}, MOM={initial:"INITIAL",bloc:"TEST",m1:"M1",m3:"M3",m6:"M6",pre:"AVANT",post:"APRES"};
+  const sujet=`[${PARC[PK]||(FK==="bloc"?"GENOU RF":"GENOU")} ${MOM[FK]}] ${(R.nom||"").toUpperCase()} ${R.prenom||""} – ${f.titre}`;
   let corps=`Bonjour,\n\nVoici mes réponses au questionnaire « ${f.titre} ».\n\n`+
     (PK?`Prise en charge : ${PARCOURS[PK].nom}\n`:"")+
-    `Patient : ${(R.nom||"").toUpperCase()} ${R.prenom||""}, né(e) le ${frDate(R.ddn)}\nGenou : ${R.cote||"?"} · Prothèse : ${R.prothese||"?"}\n`;
+    `Patient : ${(R.nom||"").toUpperCase()} ${R.prenom||""}, né(e) le ${frDate(R.ddn)}\n`+(f.simple?`Côté : ${R.cote||"?"}\n`:`Genou : ${R.cote||"?"} · Prothèse : ${R.prothese||"?"}\n`);
   if(R.duree) corps+=`Durée de la douleur : ${R.duree}\n`;
   if(R.date_geste) corps+=`${f.geste} : ${frDate(R.date_geste)}\n`;
   f.eva.forEach(e=>{ const t=document.createElement("div"); t.innerHTML=e.q; corps+=`${t.textContent.replace(/ \?$/,"")} : ${R[e.id]??"—"}/10\n`; });
