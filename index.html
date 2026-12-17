@@ -167,15 +167,48 @@ const QDV = ["Capacité à se déplacer","Sommeil","Appétit","Vie sociale","Anx
 // Parcours : lien ?parcours=rf (5 questionnaires) ou ?parcours=embol (sans le test anesthésique)
 const PARCOURS = { rf:{nom:"Radiofréquence des nerfs géniculés",forms:["initial","bloc","m1","m3","m6"]},
                    embol:{nom:"Embolisation des artères géniculées",forms:["initial","m1","m3","m6"]},
-                   morton:{nom:"Radiofréquence du névrome de Morton",forms:["pre","post"],zone:"au pied",cote:"Quel pied est traité ?"},
+                   morton:{nom:"Radiofréquence du névrome de Morton",forms:["pre","post"],zone:"au pied",score:"moxfq",cote:"Quel pied est traité ?"},
                    rhizo:{nom:"Rhizolyse des articulaires postérieures",forms:["pre","post"],score:"odi",zone:"dans le bas du dos",cote:"De quel côté avez-vous mal ?",cotes:["Droit","Gauche","Des deux côtés"]} };
 // Questionnaire d'Oswestry, version française (ODI 2.0, Baker, Pynsent, Fairbank 1989) : 10 sections notées de 0 à 5.
 const ODI = [{"t": "Intensité de la douleur", "o": ["Je n'ai pas mal actuellement.", "La douleur est très légère actuellement.", "La douleur est modérée actuellement.", "La douleur est plutôt intense actuellement.", "La douleur est très intense actuellement.", "La douleur est la pire que l’on puisse imaginer actuellement."]}, {"t": "Soins personnels (se laver, s'habiller…)", "o": ["Je peux prendre soin de moi normalement, sans augmenter la douleur.", "Je peux prendre soin de moi normalement, mais c’est très douloureux.", "Cela me fait mal de prendre soin de moi, et je le fait lentement et en faisant attention.", "J’ai besoin d’aide, mais dans l'ensemble je parviens à me débrouiller seul.", "J’ai besoin d’aide tous les jours pour la plupart de ces gestes quotidiens.", "Je ne m'habille pas, me lave avec difficulté et reste au lit."]}, {"t": "Manutention de charges", "o": ["Je peux soulever des charges lourdes sans augmenter mon mal de dos", "Je peux soulever des charges lourdes mais cela augmente ma douleur", "La douleur m'empêche de soulever des charges lourdes à partir du sol mais j'y parviens si la charge est bien placée (par exemple sur une table)", "La douleur m'empêche de soulever des charges lourdes mais je peux déplacer des charges légères ou de poids moyen si elles sont correctement placées", "Je peux seulement soulever des objets très légers", "Je ne peux soulever ni transporter quoi que ce soit"]}, {"t": "Marche à pied", "o": ["La douleur ne limite absolument pas mes déplacements", "La douleur m'empêche de marcher plus de 2 km", "La douleur m'empêche de marcher plus de 1 km", "La douleur m'empêche de marcher plus de 500 m", "Je me déplace seulement avec une canne ou des béquilles", "Je reste au lit la plupart du temps et je me traîne seulement jusqu'au WC"]}, {"t": "Position assise", "o": ["Je peux rester assis sur un siège aussi longtemps que je veux.", "Je peux rester assis aussi longtemps que je veux mais seulement sur mon siège favori.", "La douleur m'empêche de rester assis plus d'une heure.", "La douleur m'empêche de rester assis plus d'1/2 heure.", "La douleur m'empêche de rester assis plus de 10 minutes.", "La douleur m'empêche de rester assis."]}, {"t": "Position debout", "o": ["Je peux rester debout aussi longtemps que je veux sans augmenter la douleur.", "Je peux rester debout aussi longtemps que je veux mais cela augmente la douleur.", "La douleur m'empêche de rester debout plus d'une heure.", "La douleur m'empêche de rester debout plus d'1/2 heure.", "La douleur m'empêche de rester debout plus de 10 minutes.", "La douleur m'empêche de rester debout."]}, {"t": "Sommeil", "o": ["Mon sommeil n’est jamais perturbé par la douleur.", "Mon sommeil est parfois perturbé par la douleur", "A cause de la douleur, je dors moins de 6 heures", "A cause de la douleur, je dors moins de 4 heures", "A cause de la douleur, je dors moins de 2 heures", "La douleur m'empêche complètement de dormir"]}, {"t": "Vie sexuelle", "o": ["Ma vie sexuelle n'est pas modifiée et n'augmente pas mon mal de dos", "Ma vie sexuelle n'est pas modifiée, mais elle augmente la douleur", "Ma vie sexuelle est pratiquement normale, mais elle est très douloureuse", "Ma vie sexuelle est fortement limitée par la douleur", "Ma vie sexuelle est presque inexistante à cause de la douleur", "La douleur m'interdit toute vie sexuelle"]}, {"t": "Vie sociale (sport, cinéma, danse, souper entre amis)", "o": ["Ma vie sociale est normale et n’a pas d’effet sur la douleur", "Ma vie sociale est normale, mais elle augmente la douleur", "La douleur n'a pas d'effet sur ma vie sociale, sauf pour des activités demandant plus d'énergie (sport par exemple)", "La douleur a réduit ma vie sociale et je ne sors plus autant qu'auparavant", "La douleur a limité ma vie sociale à ce qui se passe chez moi, à la maison", "Je n'ai plus de vie sociale à cause du mal de dos"]}, {"t": "Déplacements (en voiture ou par les transports en commun)", "o": ["Je peux me déplacer n'importe où sans effet sur mon mal de dos", "Je peux me déplacer n'importe où, mais cela augmente la douleur", "La douleur est pénible mais je supporte des trajets de plus de 2 heures", "La douleur me limite à des trajets de moins d'une heure", "La douleur me limite aux courts trajets indispensables, de moins de 30 minutes", "La douleur m'empêche de me déplacer, sauf pour aller voir le docteur ou me rendre à l'hôpital"]}];
+
+const MOX_FREQ=["Jamais","Rarement","Parfois","La plupart du temps","Tout le temps"];
+const MOX_PIED="au pied ou à la cheville";
+const MOXFQ=[
+ "J’ai mal "+MOX_PIED+".",
+ "J’évite de marcher sur de longues distances à cause de la douleur "+MOX_PIED+".",
+ "Je change ma façon de marcher à cause de la douleur "+MOX_PIED+".",
+ "Je marche lentement à cause de la douleur "+MOX_PIED+".",
+ "Je dois m’arrêter pour reposer mon pied ou ma cheville à cause de la douleur.",
+ "J’évite certains sols durs ou irréguliers à cause de la douleur "+MOX_PIED+".",
+ "J’évite de rester debout longtemps à cause de la douleur "+MOX_PIED+".",
+ "Je prends le bus ou la voiture au lieu de marcher, à cause de la douleur "+MOX_PIED+".",
+ "Je suis complexé(e) par mon pied ou ma cheville.",
+ "Je suis complexé(e) par les chaussures que je dois porter.",
+ "La douleur "+MOX_PIED+" est plus forte le soir.",
+ "J’ai des douleurs fulgurantes (en éclair) "+MOX_PIED+".",
+ "La douleur "+MOX_PIED+" m’empêche de faire mon travail ou mes activités quotidiennes.",
+ "Je ne peux pas faire toutes mes activités sociales ou de loisirs à cause de la douleur "+MOX_PIED+".",
+ {t:"Comment décririez-vous la douleur que vous avez habituellement "+MOX_PIED+" ?",o:["Aucune","Très légère","Légère","Modérée","Forte"]},
+ {t:"Avez-vous été gêné(e) la nuit, au lit, par une douleur "+MOX_PIED+" ?",o:["Aucune nuit","Seulement 1 ou 2 nuits","Quelques nuits","La plupart des nuits","Toutes les nuits"]}
+].map(x=>typeof x==="string"?{t:x,o:MOX_FREQ}:x);
+const MOX_DOM={marche:[2,3,4,5,6,7,8],douleur:[1,11,12,15,16],social:[9,10,13,14]};
 const SCORES_FONC = {
   odi:{nom:"Oswestry (ODI)", court:"ODI", items:ODI.map((x,k)=>({id:"ODI"+(k+1),t:x.t,opts:x.o})),
        intro:"Pour chaque section, choisissez la phrase qui vous décrit le mieux <b>actuellement</b>.",
        calc:v=>{ const ok=v.filter(x=>typeof x==="number"); if(!ok.length) return null;
-                 const s=ok.reduce((a,b)=>a+b,0); return {val:Math.round(100*s/(5*ok.length)), unite:"%", detail:`${s}/${5*ok.length}`}; }}
+                 const s=ok.reduce((a,b)=>a+b,0); return {val:Math.round(100*s/(5*ok.length)), unite:"%", detail:`${s}/${5*ok.length}`}; }},
+  moxfq:{nom:"MOXFQ (adaptation française non validée)", court:"MOXFQ", manq:"question(s)", unite:"/100",
+       items:MOXFQ.map((x,k)=>({id:"MOX"+(k+1),t:x.t,opts:x.o})),
+       sec:(k,n)=>`Questionnaire du pied (MOXFQ) · question ${k+1} sur ${n}`,
+       question:(it,k)=>`${it.t}<br><span style="font-size:16px;font-weight:400;color:var(--gris)">${k===0?"Au cours des <b>4 dernières semaines</b>, à quelle fréquence est-ce vrai pour vous ? (adaptation française du questionnaire d’Oxford, non validée)":(k>=14?"Au cours des 4 dernières semaines.":"Au cours des 4 dernières semaines, à quelle fréquence ?")}</span>`,
+       calc:v=>{ const ok=v.filter(x=>typeof x==="number"); if(!ok.length) return null;
+                 const moyG=ok.reduce((a,b)=>a+b,0)/ok.length;
+                 const dom=ids=>{ const xs=ids.map(i=>v[i-1]); const r=xs.filter(x=>typeof x==="number");
+                   const m=r.length?r.reduce((a,b)=>a+b,0)/r.length:moyG; const sum=xs.reduce((a,x)=>a+(typeof x==="number"?x:m),0);
+                   return Math.round(100*sum/(4*ids.length)); };
+                 const tot=v.reduce((a,x)=>a+(typeof x==="number"?x:moyG),0), idx=Math.round(100*tot/64);
+                 return {val:idx, unite:"/100", detail:`index ${idx}/100 (marche-station ${dom(MOX_DOM.marche)}, douleur ${dom(MOX_DOM.douleur)}, social ${dom(MOX_DOM.social)})`}; }}
 };
 const ZONE = () => (PK&&PARCOURS[PK].zone)||"au genou";
 let PK = new URLSearchParams(location.search).get("parcours");
@@ -272,7 +305,7 @@ function etapes(fk){
   if(f.geste) s.push({t:"date",id:"date_geste",sec:f.simple?"Votre douleur":"Votre genou",q:f.geste+" :",opt:true,aide:"Si vous ne vous en souvenez plus, laissez vide."});
   f.eva.forEach(e=>s.push({t:"eva",id:e.id,sec:"Intensité de la douleur",q:f.simple?e.q.replace("douleur <em>","douleur "+ZONE()+" <em>"):e.q,opt:fk==="bloc"&&e.id!=="EVA_H0"}));
   const SF = f.simple && PK && PARCOURS[PK].score ? SCORES_FONC[PARCOURS[PK].score] : null;
-  if(SF) SF.items.forEach((it,k)=>s.push({t:"choix",id:it.id,sec:`${SF.nom} · section ${k+1} sur ${SF.items.length}`,
+  if(SF) SF.items.forEach((it,k)=>s.push(SF.question ? {t:"choix",id:it.id,sec:SF.sec(k,SF.items.length),q:SF.question(it,k),opts:it.opts,score:true} : {t:"choix",id:it.id,sec:`${SF.nom} · section ${k+1} sur ${SF.items.length}`,
       q:`<em>${it.t}</em><br><span style="font-size:16px;font-weight:400;color:var(--gris)">${k===0?SF.intro:"Choisissez la phrase qui vous décrit le mieux actuellement."}</span>`,opts:it.opts,score:true,long:true}));
   if(f.womac){
     WOMAC.forEach((w,i)=>{
@@ -516,7 +549,7 @@ function scores(){
   let fonc=null;
   const SF = FORMS[FK]&&FORMS[FK].simple && PK && PARCOURS[PK].score ? SCORES_FONC[PARCOURS[PK].score] : null;
   if(SF){ const ids=SF.items.map(x=>x.id); const c=SF.calc(ids.map(id=>R[id])); const m=ids.filter(id=>typeof R[id]!=="number").length;
-    fonc=c?{texte:`${SF.court} ${c.val} ${c.unite}`, val:c.val, detail:`${SF.court} ${c.detail} = ${c.val} ${c.unite}`+(m?` (${m} section(s) sans réponse)`:"")}:{texte:"",val:"",detail:m?`${SF.court} non rempli`:""}; }
+    fonc=c?{texte:`${SF.court} ${c.val} ${c.unite}`, val:c.val, detail:(SF.question?`${SF.court} ${c.detail}`:`${SF.court} ${c.detail} = ${c.val} ${c.unite}`)+(m?` (${m} ${SF.manq||"section(s)"} sans réponse)`:"")+(PK==="morton"?" [adaptation FR non validée]":"")}:{texte:"",val:"",detail:m?`${SF.court} non rempli`:""}; }
   return {sd,sr,sf,tot,baisse,positif,nr,fonc};
 }
 
