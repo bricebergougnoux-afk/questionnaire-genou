@@ -45,6 +45,8 @@
   .liste-q .encours{font-size:13px;color:var(--ok);font-weight:600}
   /* Choix */
   .choix{display:grid;gap:10px}
+  button.nr{all:unset;cursor:pointer;display:block;margin:16px auto 0;padding:10px 14px;border-radius:10px;color:var(--gris);font-size:15px;text-decoration:underline;text-align:center}
+  button.nr[aria-pressed="true"]{background:#eef2f5;color:var(--texte);text-decoration:none;font-weight:600}
   .choix button{all:unset;cursor:pointer;border:2px solid var(--ligne);border-radius:12px;padding:15px 16px;background:#fff;display:flex;align-items:center;gap:14px;font-size:19px}
   .choix button .pt{flex:0 0 34px;height:34px;border-radius:50%;border:2px solid var(--ligne);display:grid;place-items:center;font-weight:700;color:var(--gris);font-size:16px}
   .choix button[aria-pressed="true"]{border-color:var(--bleu);background:#e8f2f9}
@@ -329,7 +331,8 @@ function rendu(){
   }
   else if(e.t==="choix"){
     h=`<div class="section">${e.sec}</div><div class="q">${e.q}</div><div class="choix" role="group">`+
-      e.opts.map((o,k)=>`<button type="button" data-v="${e.score?k:esc(o)}" aria-pressed="${R[e.id]===(e.score?k:o)}"><span class="pt">${e.score?k:"✓"}</span>${esc(o)}</button>`).join("")+`</div>`;
+      e.opts.map((o,k)=>`<button type="button" data-v="${e.score?k:esc(o)}" aria-pressed="${R[e.id]===(e.score?k:o)}"><span class="pt">${e.score?k:"✓"}</span>${esc(o)}</button>`).join("")+`</div>`+
+      `<button type="button" class="nr" data-nr="1" aria-pressed="${R[e.id]==="NR"}">Je ne peux pas répondre · passer à la suite ›</button>`;
   }
   else if(e.t==="eva"){
     const v=R[e.id];
@@ -338,7 +341,8 @@ function rendu(){
        <div class="eva" role="group">`+
        Array.from({length:11},(_,k)=>`<button type="button" data-v="${k}" style="background:${evaCouleur(k)}" aria-pressed="${v===k}" aria-label="${k} sur 10">${k}</button>`).join("")+
        `</div><div class="eva-legende"><span>Aucune douleur</span><span>Maximale</span></div>
-       <div class="eva-val">${v===undefined?"":v+"<small> / 10</small>"}</div>
+       <div class="eva-val">${v===undefined||v==="NR"?"":v+"<small> / 10</small>"}</div>
+       <button type="button" class="nr" data-nr="1" aria-pressed="${v==="NR"}">Je ne peux pas répondre · passer à la suite ›</button>
        ${e.opt?'<p class="petit">Si ce moment n\'est pas encore arrivé, touchez « Suivant » et revenez plus tard.</p>':''}`;
   }
   else if(e.t==="date"){
@@ -388,6 +392,9 @@ function brancher(e){
       clearTimeout(window._av); window._av=setTimeout(()=>{ if(S[i]===e) suivant(); }, e.t==="eva"?550:300);
     });
   }
+  if(e.t==="choix"||e.t==="eva"){ const nr=app.querySelector("[data-nr]"); if(nr) nr.onclick=()=>{
+      R[e.id]="NR"; sauver(); app.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed","false")); nr.setAttribute("aria-pressed","true");
+      const ev=app.querySelector(".eva-val"); if(ev) ev.innerHTML=""; clearTimeout(window._av); suivant(); }; }
   if(e.t==="date"||e.t==="texte"){ const c=$("#champ"); c.oninput=()=>{R[e.id]=c.value.trim();sauver();navMaj();}; }
   if(e.t==="identite"){ ["nom","prenom","ddn"].forEach(k=>{const c=$("#"+k);c.oninput=()=>{R[k]=c.value.trim();sauver();navMaj();};}); }
   if(e.t==="cases"){ app.querySelectorAll("input[type=checkbox]").forEach(c=>c.onchange=()=>{
@@ -402,8 +409,7 @@ function brancher(e){
 
 function valide(e){
   if(e.t==="identite") return R.nom&&R.prenom&&R.ddn;
-  if(e.t==="choix"||e.t==="eva") return e.opt||R[e.id]!==undefined;
-  return true;
+  return true; // aucune question n'est bloquante : le patient peut toujours passer
 }
 function navMaj(){
   const e=S[i], tot=S.length-1;
@@ -433,6 +439,7 @@ document.addEventListener("keydown",ev=>{
    ===================================================================== */
 function libelle(e,v){
   if(v===undefined||v===""||(Array.isArray(v)&&!v.length)) return '<span style="color:var(--alerte)">—</span>';
+  if(v==="NR") return '<span style="color:var(--gris)">Pas de réponse (question passée)</span>';
   if(e.t==="eva") return v+" / 10";
   if(e.score) return v+" · "+e.opts[v];
   if(e.t==="date") return frDate(v);
@@ -455,18 +462,25 @@ function recapHTML(){
   return `<table class="recap">${rows}</table>`;
 }
 function manquantes(){ return S.filter(e=>(e.t==="choix"||e.t==="eva")&&R[e.id]===undefined); }
-const somme=ids=>ids.every(id=>typeof R[id]==="number")?ids.reduce((a,id)=>a+R[id],0):"";
+// Sous-score WOMAC : items manquants remplacés par la moyenne des items renseignés de la même sous-échelle,
+// si au plus 1 manquant (douleur, raideur) ou 3 (fonction) ; sinon sous-score non calculable (HYPOTHÈSE à valider).
+const somme=(ids,max)=>{ const ok=ids.filter(id=>typeof R[id]==="number"); const m=ids.length-ok.length;
+  if(m===0) return ok.reduce((a,id)=>a+R[id],0);
+  if(m>max||!ok.length) return "";
+  const moy=ok.reduce((a,id)=>a+R[id],0)/ok.length; return Math.round(10*(ok.reduce((a,id)=>a+R[id],0)+m*moy))/10; };
+const nbNR=ids=>ids.filter(id=>typeof R[id]!=="number").length;
 function scores(){
   const D=["D1","D2","D3","D4","D5"], Rr=["R1","R2"], F=Array.from({length:17},(_,k)=>"F"+(k+1));
-  const sd=somme(D), sr=somme(Rr), sf=somme(F);
-  const tot=(sd!==""&&sr!==""&&sf!=="")?sd+sr+sf:"";
+  const sd=somme(D,1), sr=somme(Rr,1), sf=somme(F,3);
+  const tot=(sd!==""&&sr!==""&&sf!=="")?Math.round(10*(sd+sr+sf))/10:"";
+  const nr=nbNR([...D,...Rr,...F]);
   // HYPOTHÈSE : test positif si baisse ≥ 50 % de l'EVA entre H0 et le meilleur score dans les 24 h (30 min, retour, J1).
   let baisse="", positif="";
   if(FK==="bloc"&&typeof R.EVA_H0==="number"&&R.EVA_H0>0){
     const apres=["EVA_30min","EVA_retour","EVA_J1"].map(k=>R[k]).filter(v=>typeof v==="number");
     if(apres.length){ baisse=Math.round(100*(R.EVA_H0-Math.min(...apres))/R.EVA_H0); positif=baisse>=50?"Oui":"Non"; }
   }
-  return {sd,sr,sf,tot,baisse,positif};
+  return {sd,sr,sf,tot,baisse,positif,nr};
 }
 
 /* =====================================================================
@@ -482,7 +496,7 @@ function ligne(){
   return [FK, FORMS[FK].titre, frDate(new Date().toISOString()), (R.nom||"").toUpperCase(), R.prenom||"", frDate(R.ddn),
     v("cote"), v("prothese"), v("duree"), frDate(R.date_geste),
     v("EVA"), v("EVA_H0"), v("EVA_30min"), v("EVA_retour"), v("EVA_J1"), v("EVA_J2"), sc.baisse, sc.positif,
-    ...WOMAC.map(w=>v(w.id)), sc.sd, sc.sr, sc.sf, sc.tot, sc.tot===""?"":`${sc.sd}/${sc.sr}/${sc.sf}=${sc.tot}`,
+    ...WOMAC.map(w=>v(w.id)), sc.sd, sc.sr, sc.sf, sc.tot, (FORMS[FK].womac?(sc.tot===""?(sc.nr?`non calculable (${sc.nr} item(s) sans réponse)`:""):`${sc.sd}/${sc.sr}/${sc.sf}=${sc.tot}`+(sc.nr?` (${sc.nr} item(s) sans réponse, complété(s) par la moyenne)`:"")):""),
     (R.qdv||[]).join(", "), v("reprise"), v("commentaire"), PK||""];
 }
 
@@ -494,7 +508,7 @@ function mailto(){
   if(R.duree) corps+=`Durée de la douleur : ${R.duree}\n`;
   if(R.date_geste) corps+=`${f.geste} : ${frDate(R.date_geste)}\n`;
   f.eva.forEach(e=>{ const t=document.createElement("div"); t.innerHTML=e.q; corps+=`${t.textContent.replace(/ \?$/,"")} : ${R[e.id]??"—"}/10\n`; });
-  if(f.womac) corps+=`WOMAC : douleur ${sc.sd}/20, raideur ${sc.sr}/8, fonction ${sc.sf}/68, total ${sc.tot}/96\n`;
+  if(f.womac) corps+=`WOMAC : douleur ${sc.sd}/20, raideur ${sc.sr}/8, fonction ${sc.sf}/68, total ${sc.tot}/96`+(sc.nr?` (${sc.nr} item(s) sans réponse)`:"")+`\n`;
   if(R.qdv&&R.qdv.length) corps+=`Amélioré : ${R.qdv.join(", ")}\n`;
   if(R.reprise) corps+=`Reprise des douleurs : ${R.reprise}\n`;
   if(R.commentaire) corps+=`Commentaires : ${String(R.commentaire).slice(0,600)}\n`;
