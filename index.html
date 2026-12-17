@@ -463,10 +463,10 @@ function recapHTML(){
 }
 function manquantes(){ return S.filter(e=>(e.t==="choix"||e.t==="eva")&&R[e.id]===undefined); }
 // Sous-score WOMAC : items manquants remplacés par la moyenne des items renseignés de la même sous-échelle,
-// si au plus 1 manquant (douleur, raideur) ou 3 (fonction) ; sinon sous-score non calculable (HYPOTHÈSE à valider).
+// quel que soit le nombre de manquants (demande du Dr Bergougnoux) ; le nombre d'items sans réponse est toujours indiqué.
 const somme=(ids,max)=>{ const ok=ids.filter(id=>typeof R[id]==="number"); const m=ids.length-ok.length;
   if(m===0) return ok.reduce((a,id)=>a+R[id],0);
-  if(m>max||!ok.length) return "";
+  if(!ok.length) return 0; // aucun item renseigné dans la sous-échelle : compté 0
   const moy=ok.reduce((a,id)=>a+R[id],0)/ok.length; return Math.round(10*(ok.reduce((a,id)=>a+R[id],0)+m*moy))/10; };
 const nbNR=ids=>ids.filter(id=>typeof R[id]!=="number").length;
 function scores(){
