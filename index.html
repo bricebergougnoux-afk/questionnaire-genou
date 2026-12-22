@@ -234,7 +234,9 @@ function rappelItem(){
 }
 const FICHES = { rf:["fiches/fiche-radiofrequence.pdf","la radiofréquence"], embol:["fiches/fiche-embolisation.pdf","l’embolisation"],
   morton:["fiches/fiche-morton.pdf","la radiofréquence du névrome de Morton"], rhizo:["fiches/fiche-rhizolyse-articulaires.pdf","la rhizolyse des articulaires postérieures"] };
+const SEUL_Q = new URLSearchParams(location.search).get("acces")==="questionnaire"; // QR du téléphone de Brice : questionnaires seulement (22/12)
 function ficheItems(){
+  if(SEUL_Q) return "";
   const ks = PK ? [PK] : ["rf","embol"];
   return ks.map(k=>`<a class="fiche" href="${FICHES[k][0]}" target="_blank" rel="noopener"><div class="num">📄</div><div><b>Fiche d’information${PK?"":" : "+PARCOURS[k].nom.toLowerCase()}</b><span class="s">La fiche remise en consultation sur ${FICHES[k][1]}, à consulter ou enregistrer sur votre téléphone</span></div></a>`).join("");
 }
