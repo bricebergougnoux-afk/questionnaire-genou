@@ -98,6 +98,7 @@
   details summary{cursor:pointer;color:var(--bleu);font-weight:600}
   .grand-ok{font-size:56px;text-align:center;margin:6px 0}
   .lien{all:unset;cursor:pointer;color:var(--bleu);text-decoration:underline;font-size:15px}
+  .seul-q header img{display:none} .seul-q header{grid-template-areas:"titre dr"} @media (max-width:600px){.seul-q header{grid-template-areas:"titre" "dr"}}
 </style>
 </head>
 <body>
@@ -228,13 +229,15 @@ const URGENCE = {
   embol: "fièvre, saignement ou gonflement au point de ponction, douleur intense inhabituelle, jambe froide, pâle ou engourdie, rougeur ou plaie du genou",
   morton: "fièvre, saignement, rougeur ou gonflement important du pied, douleur intense inhabituelle"
 };
+const SEUL_Q = new URLSearchParams(location.search).get("acces")==="questionnaire"; // version « hôpital » (QR du téléphone de Brice, 22/12) : questionnaires seulement, sans logo, sans rappel ni fiche
+if(SEUL_Q) document.documentElement.classList.add("seul-q");
 function rappelItem(){
+  if(SEUL_Q) return "";
   if(PK&&!CONSIGNES[PK]) return "";
   return `<button type="button" id="btRappel" class="rappel"><div class="num">i</div><div><b>Rappel : suites de l’intervention</b><span class="s">Consignes après ${PK==="embol"?"l’embolisation":PK==="rf"?"le test et la radiofréquence":PK==="morton"?"la radiofréquence du névrome":"le geste"}</span></div></button>`;
 }
 const FICHES = { rf:["fiches/fiche-radiofrequence.pdf","la radiofréquence"], embol:["fiches/fiche-embolisation.pdf","l’embolisation"],
   morton:["fiches/fiche-morton.pdf","la radiofréquence du névrome de Morton"], rhizo:["fiches/fiche-rhizolyse-articulaires.pdf","la rhizolyse des articulaires postérieures"] };
-const SEUL_Q = new URLSearchParams(location.search).get("acces")==="questionnaire"; // QR du téléphone de Brice : questionnaires seulement (22/12)
 function ficheItems(){
   if(SEUL_Q) return "";
   const ks = PK ? [PK] : ["rf","embol"];
