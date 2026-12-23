@@ -238,10 +238,12 @@ function rappelItem(){
 }
 const FICHES = { rf:["fiches/fiche-radiofrequence.pdf","la radiofréquence"], embol:["fiches/fiche-embolisation.pdf","l’embolisation"],
   morton:["fiches/fiche-morton.pdf","la radiofréquence du névrome de Morton"], rhizo:["fiches/fiche-rhizolyse-articulaires.pdf","la rhizolyse des articulaires postérieures"] };
+// rappel, sur le côté, de la couleur du bandeau de la fiche (source : couleurs.py)
+const COULEUR_FICHE = { rf:"#1a45b0", embol:"#b0121b", morton:"#7430b0", rhizo:"#00807f" };
 function ficheItems(){
   if(SEUL_Q) return "";
   const ks = PK ? [PK] : ["rf","embol"];
-  return ks.map(k=>`<a class="fiche" href="${FICHES[k][0]}" target="_blank" rel="noopener"><div class="num">📄</div><div><b>Fiche d’information${PK?"":" : "+PARCOURS[k].nom.toLowerCase()}</b><span class="s">La fiche remise en consultation sur ${FICHES[k][1]}, à consulter ou enregistrer sur votre téléphone</span></div></a>`).join("");
+  return ks.map(k=>`<a class="fiche" href="${FICHES[k][0]}" style="border-left:8px solid ${COULEUR_FICHE[k]}" target="_blank" rel="noopener"><div class="num">📄</div><div><b>Fiche d’information${PK?"":" : "+PARCOURS[k].nom.toLowerCase()}</b><span class="s">La fiche remise en consultation sur ${FICHES[k][1]}, à consulter ou enregistrer sur votre téléphone</span></div></a>`).join("");
 }
 function rappel(){
   nav.hidden=true;
