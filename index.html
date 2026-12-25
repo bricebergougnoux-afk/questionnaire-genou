@@ -448,6 +448,10 @@ function rendu(){
        <button class="btn sec" type="button" id="bXlsx" style="display:block;width:100%">⇩ Fichier Excel des réponses</button>
        <div class="encadre vert" id="apres" hidden>Merci ! Une fois le mail parti, vous pouvez effacer vos réponses de cet appareil.<br><br>
          <button class="btn sec" type="button" id="bEff" style="display:block;width:100%">Effacer mes réponses de cet appareil</button></div>
+       ${FK==="m1"&&(PK==="rf"||PK==="embol")?`<div class="encadre" id="blocRappels" style="margin-top:18px"><b>📅 N'oubliez pas les questionnaires à 3 et 6 mois</b><br>
+         <span class="petit">Ajoutez deux rappels à l'agenda de votre téléphone, calculés à partir de la date de l'intervention${R.date_geste?" ("+frDate(R.date_geste)+")":""}.</span>
+         <button class="btn sec" type="button" id="bAgenda" style="display:block;width:100%;margin-top:10px">Ajouter les rappels à mon agenda</button>
+         <p class="petit" style="margin:8px 0 0">${datesRappel().map(r=>`${r.titre} : le ${r.fr}`).join(" · ")}</p></div>`:""}
        <p class="petit" style="margin-top:18px">Si votre messagerie ne s'ouvre pas, envoyez le fichier Excel à : <b>${esc(CONFIG.destinataire)}</b></p>`;
   }
   app.innerHTML=`<div class="carte">${h}</div>`;
@@ -478,6 +482,7 @@ function brancher(e){
   if(e.t==="envoi"){
     $("#bMail").onclick=()=>{ R._envoye=new Date().toISOString(); sauver(); location.href=mailto(); $("#apres").hidden=false; };
     $("#bXlsx").onclick=partagerXlsx;
+    const ba=$("#bAgenda"); if(ba) ba.onclick=agendaRappels;
     $("#bEff").onclick=()=>{ if(confirm("Effacer vos réponses de cet appareil ?")){effacer(FK);accueil();} };
   }
 }
@@ -581,6 +586,33 @@ function ligne(){
     (R.qdv||[]).join(", "), v("reprise"), v("commentaire"), PK||"", sc.fonc?sc.fonc.val:"", sc.fonc?sc.fonc.detail:""];
 }
 
+/* Rappels 3 et 6 mois (genou RF / embolisation), demandés par Brice le 25/12 : fichier agenda .ics, aucun serveur.
+   Base = date de l'intervention saisie ; à défaut, la date du jour est prise comme « 1 mois après ». */
+function datesRappel(){
+  let base;
+  if(R.date_geste&&/^\d{4}-\d{2}-\d{2}$/.test(R.date_geste)){ const [y,m,d]=R.date_geste.split("-").map(Number); base=new Date(y,m-1,d); }
+  else { base=new Date(); base.setMonth(base.getMonth()-1); }
+  const lien=k=>location.origin+location.pathname+"?"+(typeof SEUL_Q!=="undefined"&&SEUL_Q?"acces=questionnaire&":"")+"parcours="+PK+"&q="+k;
+  return [["m3",3,"Questionnaire à 3 mois"],["m6",6,"Questionnaire à 6 mois"]].map(([k,n,titre])=>{
+    const d=new Date(base); d.setMonth(d.getMonth()+n);
+    if(d<new Date()) d.setTime(new Date().getTime()+86400000);
+    const p=x=>String(x).padStart(2,"0");
+    return {k,titre,date:d,ics:`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`,fr:`${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`,lien:lien(k)};
+  });
+}
+function agendaRappels(){
+  const geste=PK==="rf"?"radiofréquence du genou":"embolisation du genou";
+  const stamp=new Date().toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
+  const ev=datesRappel().map(r=>[
+    "BEGIN:VEVENT",`UID:${r.k}-${PK}-${Date.now()}@algonea-questionnaire`,`DTSTAMP:${stamp}`,
+    `DTSTART:${r.ics}T090000`,`DTEND:${r.ics}T091500`,
+    `SUMMARY:${r.titre} – ${geste}`,
+    `DESCRIPTION:Merci de remplir votre questionnaire de suivi (${geste}) : ${r.lien}`,`URL:${r.lien}`,
+    "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${r.titre}`,"TRIGGER:PT0S","END:VALARM","END:VEVENT"].join("\r\n"));
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Questionnaire douleur//FR","CALSCALE:GREGORIAN","METHOD:PUBLISH",...ev,"END:VCALENDAR"].join("\r\n");
+  const blob=new Blob([ics],{type:"text/calendar;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="rappels-questionnaires.ics"; document.body.appendChild(a); a.click(); a.remove();
+}
 function mailto(){
   const f=FORMS[FK], sc=scores(), L=ligne();
   const PARC={rf:"GENOU RF",embol:"GENOU EMBOL",morton:"MORTON",rhizo:"RHIZOLYSE"}, MOM={initial:"INITIAL",bloc:"TEST",m1:"M1",m3:"M3",m6:"M6",pre:"PRE",post:"M1"};
