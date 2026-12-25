@@ -448,10 +448,11 @@ function rendu(){
        <button class="btn sec" type="button" id="bXlsx" style="display:block;width:100%">⇩ Fichier Excel des réponses</button>
        <div class="encadre vert" id="apres" hidden>Merci ! Une fois le mail parti, vous pouvez effacer vos réponses de cet appareil.<br><br>
          <button class="btn sec" type="button" id="bEff" style="display:block;width:100%">Effacer mes réponses de cet appareil</button></div>
-       ${FK==="m1"&&(PK==="rf"||PK==="embol")?`<div class="encadre" id="blocRappels" style="margin-top:18px"><b>📅 N'oubliez pas les questionnaires à 3 et 6 mois</b><br>
-         <span class="petit">Ajoutez deux rappels à l'agenda de votre téléphone, calculés à partir de la date de l'intervention${R.date_geste?" ("+frDate(R.date_geste)+")":""}.</span>
-         <button class="btn sec" type="button" id="bAgenda" style="display:block;width:100%;margin-top:10px">Ajouter les rappels à mon agenda</button>
-         <p class="petit" style="margin:8px 0 0">${datesRappel().map(r=>`${r.titre} : le ${r.fr}`).join(" · ")}</p></div>`:""}
+       ${FK==="m1"&&(PK==="rf"||PK==="embol")?(()=>{const dr=datesRappel();return `<div class="encadre" id="blocRappels" style="margin-top:18px"><b>📅 Vos prochains questionnaires</b>
+         <p style="margin:8px 0 4px">Prochain : <b>questionnaire à 3 mois, le ${dr[0].fr}</b><br>Puis : <b>questionnaire à 6 mois, le ${dr[1].fr}</b></p>
+         <span class="petit">Dates calculées à partir de ${R.date_geste?"la date de l'intervention ("+frDate(R.date_geste)+")":"la date du jour (1 mois après l'intervention)"}. Ajoutez-les à votre agenda pour ne pas les oublier, ou notez-les.</span>
+         <button class="btn sec" type="button" id="bAgenda" style="display:block;width:100%;margin-top:10px">Agenda de l'iPhone, Outlook… (les 2 dates)</button>
+         <div style="display:flex;gap:8px;margin-top:8px">${dr.map(r=>`<a class="btn sec" style="flex:1;text-align:center;text-decoration:none" href="${googleLien(r)}" target="_blank" rel="noopener">Google Agenda : ${r.k==="m3"?"3":"6"} mois</a>`).join("")}</div></div>`})():""}
        <p class="petit" style="margin-top:18px">Si votre messagerie ne s'ouvre pas, envoyez le fichier Excel à : <b>${esc(CONFIG.destinataire)}</b></p>`;
   }
   app.innerHTML=`<div class="carte">${h}</div>`;
@@ -600,6 +601,10 @@ function datesRappel(){
     return {k,titre,date:d,ics:`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`,fr:`${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`,lien:lien(k)};
   });
 }
+function googleLien(r){
+  const geste=PK==="rf"?"radiofréquence du genou":"embolisation du genou";
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(r.titre+" – "+geste)+"&dates="+r.ics+"T090000/"+r.ics+"T091500&ctz=Europe/Paris&details="+encodeURIComponent("Merci de remplir votre questionnaire de suivi : "+r.lien);
+}
 function agendaRappels(){
   const geste=PK==="rf"?"radiofréquence du genou":"embolisation du genou";
   const stamp=new Date().toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
@@ -610,6 +615,7 @@ function agendaRappels(){
     `DESCRIPTION:Merci de remplir votre questionnaire de suivi (${geste}) : ${r.lien}`,`URL:${r.lien}`,
     "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${r.titre}`,"TRIGGER:PT0S","END:VALARM","END:VEVENT"].join("\r\n"));
   const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Questionnaire douleur//FR","CALSCALE:GREGORIAN","METHOD:PUBLISH",...ev,"END:VCALENDAR"].join("\r\n");
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){ location.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics); return; }
   const blob=new Blob([ics],{type:"text/calendar;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="rappels-questionnaires.ics"; document.body.appendChild(a); a.click(); a.remove();
 }
