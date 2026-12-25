@@ -1,0 +1,34 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Questionnaire douleur//FR
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:m3-embol-h-20280905@questionnaire-genou
+DTSTAMP:20261225T000000Z
+DTSTART:20281205T090000
+DTEND:20281205T091500
+SUMMARY:Questionnaire à 3 mois – embolisation du genou
+DESCRIPTION:Merci de remplir votre questionnaire de suivi : https://bricebergougnoux-afk.github.io/questionnaire-genou/index.html?acces=questionnaire&parcours=embol&q=m3
+URL:https://bricebergougnoux-afk.github.io/questionnaire-genou/index.html?acces=questionnaire&parcours=embol&q=m3
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Questionnaire à 3 mois – embolisation du genou
+TRIGGER:PT0S
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:m6-embol-h-20280905@questionnaire-genou
+DTSTAMP:20261225T000000Z
+DTSTART:20290305T090000
+DTEND:20290305T091500
+SUMMARY:Questionnaire à 6 mois – embolisation du genou
+DESCRIPTION:Merci de remplir votre questionnaire de suivi : https://bricebergougnoux-afk.github.io/questionnaire-genou/index.html?acces=questionnaire&parcours=embol&q=m6
+URL:https://bricebergougnoux-afk.github.io/questionnaire-genou/index.html?acces=questionnaire&parcours=embol&q=m6
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Questionnaire à 6 mois – embolisation du genou
+TRIGGER:PT0S
+END:VALARM
+END:VEVENT
+END:VCALENDAR
